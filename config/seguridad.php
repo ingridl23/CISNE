@@ -31,7 +31,6 @@ return [
         'img' => [
             'https://res.cloudinary.com',      // imágenes subidas desde el admin
             'https://cdn-icons-png.flaticon.com',
-            'https://via.placeholder.com',
         ],
         'frame' => [
             'https://www.google.com',          // mapa embebido

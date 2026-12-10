@@ -25,7 +25,7 @@
             {{-- Imagen --}}
             <div>
                 <label class="block text-sm">Imagen (Portada)</label>
-                @if ($hogar->imagenes && $hogar->imagenes->first()->url)
+                @if ($hogar->imagenes->first()?->url)
                     <img src="{{ $hogar->imagenes->first()->url }}" class="w-40 h-28 object-cover rounded" id="imagen">
                 @else
                     <div class="w-40 h-28 bg-gray-200 rounded"></div>

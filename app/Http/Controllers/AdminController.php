@@ -362,9 +362,8 @@ public function descargarContactos(Request $request)
  */
   public function showFormEditarProfesional($id)
 {
-    //dd("entro al metodo show");
-    $profesional = ProfesionalesModel::findOrFail($id);
-    $imagen = $profesional->load('imagenes');
+    $profesional = ProfesionalesModel::with('imagenes')->findOrFail($id);
+    $imagen = $profesional->imagenes->first();
 
     return view('admin.profesionales.formEditarProfesional', compact('profesional','imagen'));
 }
@@ -734,7 +733,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
 
     public function editShowHogar($id)
     {
-        $hogar = HogarModel::FindOrFail($id);
+        $hogar = HogarModel::with('imagenes', 'direccion', 'redes')->findOrFail($id);
         return view("admin.hogares.formEditarHogar", compact("hogar"));
     }
 /**

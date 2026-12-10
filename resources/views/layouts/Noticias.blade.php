@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="utf-8" />
@@ -8,7 +8,7 @@
     <meta name="author" content="" />
     <title>Cisne-Novedades</title>
     <!-- Favicon-->
-    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="icon" type="image/png" href="{{ asset('assets/iconos/logo.png') }}" />
     <!-- Font Awesome icons (free version)-->
     <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
     <!-- Google fonts-->
@@ -85,7 +85,7 @@
                     <input class="inputSearch inputFiltrosNoticias" id="Titulo" type="text"
                         placeholder="Buscar por título">
                     <button class="buttonSearch botonFiltro"> <img
-                            id= "img-lupa"src="{{ asset('assets/iconos/lupa.png') }}" title="lupa"></button>
+                            id= "img-lupa" src="{{ asset('assets/iconos/lupa.png') }}" alt="Buscar" title="lupa"></button>
                 </div>
             </div>
         </div>
@@ -123,7 +123,7 @@
                     <input class="inputSearch inputFiltrosNoticias" id="Fecha" type="date"
                         placeholder="Buscar por fecha de publicación">
                     <button class="buttonSearch botonFiltro"> <img
-                            id= "img-lupa"src="{{ asset('assets/iconos/lupa.png') }}" title="lupa"></button>
+                            id= "img-lupa" src="{{ asset('assets/iconos/lupa.png') }}" alt="Buscar" title="lupa"></button>
                 </div>
             </div>
         </div>
@@ -134,7 +134,7 @@
             <div class="card">
                 @if ($noticia->imagenesNoticias)
                     <img src="{{ $noticia->imagenesNoticias->url }}" class="card-img-top"
-                        alt="{{ $noticia->titulo }}">
+                        alt="{{ $noticia->titulo }}" loading="lazy">
                 @else
                     <div class="w-14 h-14 bg-gray-200 rounded-full"></div>
                 @endif
