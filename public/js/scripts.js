@@ -239,6 +239,29 @@ window.addEventListener("DOMContentLoaded", (event) => {
         document.getElementById('dialog-eliminar').showModal();
     };
 
+    // Sin onclick="" en el HTML (la CSP los bloquea): los botones usan atributos data-
+    //   data-eliminar-form="form-delete-5" → abre el diálogo de confirmación
+    //   data-cerrar-dialog                 → cierra el <dialog> que lo contiene
+    document.addEventListener("click", (e) => {
+        const eliminar = e.target.closest("[data-eliminar-form]");
+        if (eliminar) {
+            window.abrirDialogEliminar(eliminar.dataset.eliminarForm);
+            return;
+        }
+
+        const cerrar = e.target.closest("[data-cerrar-dialog]");
+        if (cerrar) {
+            cerrar.closest("dialog")?.close();
+        }
+    });
+
+    // Mensaje de éxito/error del admin: el layout lo deja en data-mensaje
+    const dialogFeedback = document.getElementById("dialog-feedback");
+    if (dialogFeedback && dialogFeedback.dataset.mensaje) {
+        document.getElementById("feedback-message").textContent = dialogFeedback.dataset.mensaje;
+        dialogFeedback.showModal();
+    }
+
     const confirmarEliminar = document.getElementById("confirmarEliminar");
 
     if (confirmarEliminar) {

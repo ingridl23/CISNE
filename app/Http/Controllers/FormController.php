@@ -97,7 +97,7 @@ class FormController extends Controller
             }
 
             // Aviso al equipo y confirmación automática al usuario
-            Mail::to('cisneconsultorios@gmail.com')->send(new EnvioDeForm($data));
+            Mail::to(config('seguridad.mail_contacto'))->send(new EnvioDeForm($data));
             Mail::to($data['email'])->send(new ConfirmacionFormulario($data));
 
             return back()->with('success', 'Enviado correctamente,en la brevedad el equipo Cisne se pondra en contacto.');

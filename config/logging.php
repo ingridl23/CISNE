@@ -67,6 +67,14 @@ return [
             'days' => 14,
         ],
 
+        // Logins fallidos, accesos de admin y bloqueos por exceso de intentos
+        'seguridad' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/seguridad.log'),
+            'level' => 'info',
+            'days' => 90,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

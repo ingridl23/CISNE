@@ -174,13 +174,13 @@
 
 
     @if (session('success'))
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             window.mensajeExito = @json(session('success'));
         </script>
     @endif
 
     @if (session('error'))
-        <script>
+        <script nonce="{{ $cspNonce ?? '' }}">
             window.mensajeError = @json(session('error'));
         </script>
     @endif
