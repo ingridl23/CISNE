@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__plugin_claude-mem_mcp-search__work_state_read",
+      "mcp__plugin_claude-mem_mcp-search__search",
+      "PowerShell(composer audit --locked --format=plain 2>&1)",
+      "PowerShell(composer audit --locked --format=json 2>$null | ConvertFrom-Json | ForEach-Object { $_.advisories.PSObject.Properties | ForEach-Object { $p=$_.Name; $_.Value | ForEach-Object { \"$p | $\\($_.severity\\) | $\\($_.title\\)\" } } })",
+      "PowerShell(php artisan test --compact 2>&1)",
+      "PowerShell(Test-Path tests/Feature/Seguridad/UploadTest.php; php artisan test tests/Feature/Seguridad --compact 2>&1 | Out-File -Encoding utf8 $env:TEMP\\\\claude\\\\seg.txt; Get-Content $env:TEMP\\\\claude\\\\seg.txt | Select-Object -Last 5)",
+      "PowerShell(php artisan test tests/Feature/Seguridad 2>&1 | Select-String \"^\\\\s+⨯|FAILED|✓\" | Where-Object { $_ -match \"⨯\" } | ForEach-Object { $_.Line.Trim\\(\\) })",
+      "PowerShell(php artisan test tests/Feature/Seguridad --filter \"php renombrado a pdf|rutas admin con id manipulado dan 404 with data set \\\\\"or\\\\\"|vacío|update profesional con array|byte nulo|buscadores con parametro array|cv no queda\" 2>&1 | Select-String -Pattern \"FAILED|Failed asserting|Exception|Error|expected|Session is missing|at tests|returned|devolvió|quedó|Se guardó\" | ForEach-Object { $_.Line.Trim\\(\\) } | Select-Object -First 40)",
+      "PowerShell(php artisan test tests/Feature/Seguridad/EntradasTest.php tests/Feature/Seguridad/InyeccionTest.php 2>&1 | Select-String -Pattern \"FAILED|Session is missing|Failed asserting|devolvió|Exception:|Error:|Se guardó|SQLSTATE|Undefined|Array to string\" | ForEach-Object { $_.Line.Trim\\(\\) } | Select-Object -First 60)",
+      "PowerShell(php artisan test tests/Feature/Seguridad/UploadTest.php tests/Feature/Seguridad/RateLimitTest.php tests/Feature/Seguridad/HeadersTest.php tests/Feature/Seguridad/XssTest.php 2>&1 | Select-String -Pattern \"FAILED|Session is missing|Failed asserting|Expected status|envenenado|Header \\\\[|quedó|Exception:\" | ForEach-Object { $_.Line.Trim\\(\\) } | Select-Object -First 60)",
+      "PowerShell(php artisan test 2>&1 | Select-String \"⨯|Tests:\" | ForEach-Object { \\($_.Line.Trim\\(\\) -replace '\\\\s+\\\\d+\\\\.\\\\d+s$',''\\) })",
+      "PowerShell(php artisan route:list --path=forgot -v 2>&1)",
+      "PowerShell(php artisan route:list --path=reset -v 2>&1)",
+      "PowerShell(php artisan route:list --path=login -v 2>&1)",
+      "PowerShell(php artisan test tests/Feature/Seguridad/RateLimitTest.php tests/Feature/FormularioContactoTest.php tests/Feature/PasswordResetTest.php tests/Feature/AuthenticationTest.php --compact 2>&1)",
+      "PowerShell(composer analyse 2>&1)",
+      "PowerShell(vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=raw 2>&1)",
+      "PowerShell(Select-String -Path app/Http/Controllers/AdminController.php -Pattern \"@param\\\\s+Request \\\\`$request\" | Where-Object { $_.LineNumber -gt 740 -and $_.LineNumber -lt 865 } | ForEach-Object { \"$\\($_.LineNumber\\): $\\($_.Line\\)\" })",
+      "PowerShell($p = \"app/Http/Controllers/AdminController.php\"; $lines = [IO.File]::ReadAllLines\\(\"$PWD/$p\"\\); foreach \\($n in 755, 859\\) { $lines[$n-1] = $lines[$n-1].Replace\\('@param Request $request', '@param ValidacionHogar $request'\\) }; $enc = New-Object Text.UTF8Encoding $false; [IO.File]::WriteAllText\\(\"$PWD/$p\", \\($lines -join \"`r`n\"\\) + \"`r`n\", $enc\\); git diff --stat; vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=raw 2>$null | Select-String \"\\\\.php:\")",
+      "PowerShell(php artisan test 2>&1 | Select-String \"⨯|Tests:\" | ForEach-Object { \\($_.Line.Trim\\(\\) -replace '\\\\s+\\\\d+\\\\.\\\\d+s$',''\\) }; vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=raw 2>$null | Select-String \"\\\\.php:\")"
+    ],
+    "additionalDirectories": [
+      "c:\\laragon\\www\\CISNE"
+    ]
+  }
+}
