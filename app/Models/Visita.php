@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property \Carbon\Carbon $fecha
+ * @property string|null $visitante Huella HMAC de la IP (no la IP en sí)
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  *
@@ -24,5 +25,5 @@ class Visita extends Model
 {
     use HasFactory;
     protected $table = 'visitas'; // tu tabla real
-    protected $fillable = ['fecha'];
+    protected $fillable = ['fecha', 'visitante'];
 }
