@@ -67,23 +67,29 @@ class NoticiaController extends Controller
     }
 
 
-
 /**
- * @brief Filtra noticias por título.
+ * @brief Lee el parámetro "busqueda" como texto.
  *
- * Realiza una búsqueda parcial (LIKE) sobre el campo "titulo".
- * Retorna los resultados en formato JSON.
- *
- * @param Request $request Contiene el parámetro 'busqueda'
-* @return \Illuminate\Http\JsonResponse
+ * Si llega como array (?busqueda[]=x) o con más de 100 caracteres devuelve null:
+ * el buscador responde lista vacía en vez de romper.
  */
-
-  public function filterNoticiasByTittle(Request $request)
+private function busqueda(Request $request): ?string
 {
     $busqueda = $request->query('busqueda');
 
-    $noticias = NoticiasModel::with('categoria','imagenesNoticias')
-        ->where('titulo', 'LIKE', '%' . $busqueda . '%')
+    return is_string($busqueda) && $busqueda !== '' && mb_strlen($busqueda) <= 100 ? $busqueda : null;
+}
+
+/**
+ * @brief Formato común de las noticias que devuelven los buscadores.
+ *
+ * @param \Illuminate\Database\Eloquent\Builder<NoticiasModel> $query
+ */
+private function respuestaBuscador($query): \Illuminate\Http\JsonResponse
+{
+    $noticias = $query->with('categoria', 'imagenesNoticias')
+        ->latest()
+        ->limit(50)
         ->get()
         ->map(function ($n) {
             return [
@@ -96,69 +102,67 @@ class NoticiaController extends Controller
             ];
         });
 
-     return response()->json($noticias);
+    return response()->json($noticias);
 }
 
+/**
+ * @brief Filtra noticias por título (búsqueda parcial).
+ *
+ * % y _ se escapan: se buscan como caracteres literales, no como comodines de LIKE.
+ *
+ * @param Request $request Contiene el parámetro 'busqueda'
+ * @return \Illuminate\Http\JsonResponse
+ */
+public function filterNoticiasByTittle(Request $request)
+{
+    $busqueda = $this->busqueda($request);
+    if ($busqueda === null) {
+        return response()->json([]);
+    }
+
+    // '!' como carácter de escape explícito: funciona igual en MySQL y en SQLite (tests)
+    $escapada = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $busqueda);
+
+    return $this->respuestaBuscador(
+        NoticiasModel::whereRaw("titulo LIKE ? ESCAPE '!'", ['%'.$escapada.'%'])
+    );
+}
 
 /**
- * @brief Filtra noticias por categoría.
- *
- * Busca noticias que coincidan con el ID de categoría enviado.
- * Retorna los resultados en formato JSON.
+ * @brief Filtra noticias por id de categoría (solo números).
  *
  * @param Request $request Contiene el ID de la categoría
  * @return \Illuminate\Http\JsonResponse
  */
-
 public function filterNoticiasByCategory(Request $request)
 {
-    $busqueda = $request->query('busqueda');
+    $busqueda = $this->busqueda($request);
+    if ($busqueda === null || ! ctype_digit($busqueda)) {
+        return response()->json([]);
+    }
 
-    $noticias = NoticiasModel::with('categoria','imagenesNoticias')
-        ->where('categoria_id', $busqueda)
-        ->get()
-        ->map(function ($n) {
-            return [
-                'id' => $n->id,
-                'titulo' => $n->titulo,
-                'categoria' => $n->categoria->nombre ?? 'Sin categoría',
-                'imagen' => $n->imagenesNoticias->url ?? null,
-                'created_at' => $n->created_at,
-                'updated_at' => $n->updated_at,
-            ];
-        });
-     return response()->json($noticias);
+    return $this->respuestaBuscador(
+        NoticiasModel::where('categoria_id', (int) $busqueda)
+    );
 }
 
-
 /**
- * @brief Filtra noticias por fecha de creación.
- *
- * Busca noticias creadas en una fecha específica.
- * Retorna los resultados en formato JSON.
+ * @brief Filtra noticias por fecha de creación (formato AAAA-MM-DD).
  *
  * @param Request $request Contiene la fecha de búsqueda
  * @return \Illuminate\Http\JsonResponse
  */
-
 public function filterNoticiasByDate(Request $request)
 {
-    $busqueda = $request->query('busqueda');
+    $busqueda = $this->busqueda($request);
+    $fecha = $busqueda !== null ? \DateTime::createFromFormat('!Y-m-d', $busqueda) : false;
 
-    $noticias = NoticiasModel::with('categoria','imagenesNoticias')
-        ->whereDate('created_at', $busqueda)
-        ->get()
-        ->map(function ($n) {
-            return [
-                'id' => $n->id,
-                'titulo' => $n->titulo,
-                'categoria' => $n->categoria->nombre ?? 'Sin categoría',
-                'imagen' => $n->imagenesNoticias->url ?? null,
-                'created_at' => $n->created_at,
-                'updated_at' => $n->updated_at,
-            ];
-        });
+    if ($fecha === false || $fecha->format('Y-m-d') !== $busqueda) {
+        return response()->json([]);
+    }
 
-     return response()->json($noticias);
+    return $this->respuestaBuscador(
+        NoticiasModel::whereDate('created_at', $fecha->format('Y-m-d'))
+    );
 }
 }

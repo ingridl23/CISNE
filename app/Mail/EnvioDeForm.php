@@ -30,7 +30,8 @@ class EnvioDeForm extends Mailable
      */
    public function build()
 {
-    $email = $this->subject($this->data['asunto'] ?? 'Asunto desde CISNe Web')
+    // Asunto fijo: nunca sale de lo que escribe el público
+    $email = $this->subject('Asunto desde CISNe Web')
         ->view('emails.contact')
         ->with('data', $this->data);
 

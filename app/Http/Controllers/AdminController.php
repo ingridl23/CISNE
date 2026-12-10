@@ -303,19 +303,12 @@ public function descargarContactos(Request $request)
  *   - Elimina la anterior (Cloudinary + BD)
  *   - Guarda la nueva
  *
- * @param Request $request Datos del formulario
+ * @param ValidacionProfesional $request Datos del formulario (mismas reglas que al crear; la imagen es opcional)
  * @param int $id ID del profesional
  * @return \Illuminate\Http\RedirectResponse
  */
-    public function updateProfesional(Request $request,$id)
+    public function updateProfesional(ValidacionProfesional $request,$id)
     {
-        $request->validate([
-            'nombre' => 'required',
-            'especialidad' => 'required',
-            'matricula' => 'nullable',
-            'descripcion' => 'nullable',
-            'imagen' => 'nullable|image|max:2048'
-        ]);
         $profesional = ProfesionalesModel::findOrFail($id);
         // Actualizar datos
         $profesional->update([
@@ -592,7 +585,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
 
     protected function showFormEditNoticia($id){
         $categorias = NoticiasModel::obtenerCategorias();
-        $noticia = NoticiasModel::showNoticiasId($id);
+        $noticia = NoticiasModel::findOrFail($id);
         return view("admin.noticias.formEditarNoticia", compact("noticia", "categorias"));
 }
 

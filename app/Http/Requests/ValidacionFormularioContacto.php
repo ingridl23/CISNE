@@ -29,8 +29,9 @@ class ValidacionFormularioContacto  extends FormRequest
     public function rules()
 {
     $rules = [
-        'name' => 'bail|required|string|min:3|max:100',
-        'opcion' => 'required|string|max:255',
+        // not_regex: sin caracteres de control (bytes nulos, saltos de línea, etc.)
+        'name' => ['bail', 'required', 'string', 'min:3', 'max:100', 'not_regex:/[\x00-\x1F\x7F]/u'],
+        'opcion' => 'required|string|in:profesional,particular,institucion',
         'email' => 'required|email|max:255',
         'tel' => 'nullable|numeric|digits_between:8,11',
         'oculto' => 'nullable|string',
@@ -79,6 +80,8 @@ class ValidacionFormularioContacto  extends FormRequest
             'tel.digits_between' => 'El número de teléfono debe tener entre 8 y 11 dígitos',
 
             'opcion.required' => 'Debe seleccionar una opción',
+            'opcion.in' => 'Debe seleccionar una opción válida',
+            'name.not_regex' => 'El nombre contiene caracteres no permitidos',
 
             'cv.required' => 'Debe subir su currículum en formato PDF.',
             'cv.file' => 'El archivo debe ser válido.',

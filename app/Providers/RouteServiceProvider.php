@@ -30,6 +30,11 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
+        // Los ids de las rutas solo pueden ser números: "1 OR 1=1", "-1" o "0x1" dan 404
+        // antes de llegar a la base (MySQL convertiría "1 OR 1=1" en 1).
+        Route::pattern('id', '[0-9]+');
+        Route::pattern('profesional', '[0-9]+');
+
         // En producción todas las URLs generadas usan APP_URL, nunca el Host que manda el cliente
         if ($this->app->isProduction()) {
             URL::forceRootUrl((string) config('app.url'));
