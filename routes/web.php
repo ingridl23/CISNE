@@ -60,6 +60,9 @@ Route::middleware(['auth', 'role:admin'])
     // Endpoint de estadísticas (AJAX)
     Route::get('/panel/estadisticas', [AdminController::class, 'estadisticasPanel'])
         ->name('panel.estadisticas');
+    // Qué IP ve el sitio (para configurar TRUSTED_PROXIES)
+    Route::get('/diagnostico-ip', \App\Http\Controllers\DiagnosticoIpController::class)
+        ->name('diagnostico-ip');
         //DESCARGAR EXCEL
 Route::get('/panel/descargas', [AdminController::class, 'descargarContactos'])
      ->name('panel.descargas');

@@ -46,4 +46,17 @@ return [
 
     'mail_contacto' => env('MAIL_CONTACTO', 'cisneconsultorios@gmail.com'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Proxies de confianza
+    |--------------------------------------------------------------------------
+    |
+    | IPs o rangos (CIDR) separados por coma de los proxies/CDN que están
+    | delante del sitio. Vacío = no confiar en ninguno (la IP de la conexión
+    | es la del visitante). Ver /admin/diagnostico-ip para decidir.
+    |
+    */
+
+    'proxies' => env('TRUSTED_PROXIES', ''),
+
 ];
