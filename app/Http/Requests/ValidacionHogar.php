@@ -1,94 +1,74 @@
 <?php
 
-
 namespace App\Http\Requests;
-
-use Illuminate\Http\Request;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class ValidacionHogar  extends FormRequest
+/**
+ * Validación de instituciones (hogares) al crear (POST) y editar (PUT).
+ */
+class ValidacionHogar extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }
 
-
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array
+     * Usuario de la red ("hogarsanjose") o la URL completa que guarda el sistema
+     * ("https://instagram.com/hogarsanjose"). Así no entra "javascript:..." ni otros dominios.
      */
-    public function rules()
+    private function red(string $dominio): string
     {
+        $dominio = preg_quote($dominio, '/');
+
+        return 'regex:/^(https:\/\/(www\.)?'.$dominio.'\/)?[A-Za-z0-9._-]{1,100}\/?$/';
+    }
+
+    public function rules(): array
+    {
+        // Al editar, Facebook e Instagram siguen siendo obligatorios (como antes)
+        $redObligatoria = $this->isMethod('put') ? 'required' : 'nullable';
 
         return [
-            'imagenes' => 'required|array|max:5',
-            'imagenes.*' => 'image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048|dimensions:max_width=1920,max_height=1080',
-            'nombre' => 'bail|required|string|min:3|max:100',
-            'descripcion' => 'bail|required|string|min:10',
-            'facebook' => 'nullable|string|min:3|max:100',
-            'instagram' => 'nullable|string|min:3|max:100',
-            'whatsapp' => 'numeric|digits_between:8,11',
-            "provincia" => "required|string",
-            "localidad" => "required|string",
-            'ciudad' => 'bail|required|string',
-            'calleYAltura' => 'bail|required|string'
+            'nombre' => 'bail|required|string|min:3|max:255',
+            'descripcion' => 'bail|required|string|max:5000',
+            'facebook' => [$redObligatoria, 'string', 'max:150', $this->red('facebook.com')],
+            'instagram' => [$redObligatoria, 'string', 'max:150', $this->red('instagram.com')],
+            'whatsapp' => ['required', 'string', 'regex:/^\d{8,15}$/'],
+            'provincia' => 'required|string|max:100',
+            'localidad' => 'required|string|max:100',
+            'ciudad' => 'required|string|max:100',
+            'calleYAltura' => 'required|string|max:255',
+            'imagen' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
         ];
     }
-    public function messages()
+
+    public function messages(): array
     {
         return [
             'nombre.required' => 'El nombre es obligatorio.',
-            'nombre.string' => 'El nombre debe ser un texto.',
             'nombre.min' => 'El nombre debe tener al menos 3 caracteres.',
-            'nombre.max' => 'El nombre no debe superar los 100 caracteres.',
-
+            'nombre.max' => 'El nombre no debe superar los 255 caracteres.',
             'descripcion.required' => 'La descripción es obligatoria.',
-            'descripcion.string' => 'La descripción debe ser un texto.',
-            'descripcion.min' => 'La descripción debe tener al menos 10 caracteres.',
+            'descripcion.max' => 'La descripción no debe superar los 5000 caracteres.',
 
+            'facebook.required' => 'El usuario de Facebook es obligatorio.',
+            'facebook.regex' => 'Ingresá solo el usuario de Facebook (letras, números, puntos o guiones).',
+            'instagram.required' => 'El usuario de Instagram es obligatorio.',
+            'instagram.regex' => 'Ingresá solo el usuario de Instagram (letras, números, puntos o guiones).',
 
-            'imagen.required' => 'Debes subir al menos una imagen.',
-            'imagenes.required' => 'Debes subir al menos una imagen.',
-            'imagenes.array' => 'Las imágenes deben enviarse como un arreglo.',
-            'imagenes.max' => 'No puedes subir más de 5 imágenes.',
+            'whatsapp.required' => 'El número de WhatsApp es obligatorio.',
+            'whatsapp.regex' => 'El WhatsApp debe tener entre 8 y 15 números, sin espacios ni signos.',
 
-            'imagenes.*.image' => 'Cada archivo debe ser una imagen.',
-            'imagenes.*.mimes' => 'Las imágenes deben estar en formato: jpeg, png, jpg, gif, svg o webp.',
-            'imagen.mimes' => 'Las imágen deben estar en formato: jpeg, png, jpg, svg o webp.',
-            'imagenes.*.max' => 'Cada imagen no debe pesar más de 2 MB.',
-            'imagenes.*.dimensions' => 'Cada imagen debe tener un máximo de 1920px de ancho y 1080px de alto.',
-
-            'facebook.string' => 'El enlace de Facebook debe ser un texto.',
-            'facebook.min' => 'El enlace de Facebook debe tener al menos 3 caracteres.',
-            'facebook.max' => 'El enlace de Facebook no debe superar los 100 caracteres.',
-
-            'instagram.string' => 'El enlace de Instagram debe ser un texto.',
-            'instagram.min' => 'El enlace de Instagram debe tener al menos 3 caracteres.',
-            'instagram.max' => 'El enlace de Instagram no debe superar los 100 caracteres.',
-
-            'whatsapp.numeric' => 'El número de WhatsApp debe contener solo números.',
-            'whatsapp.digits_between' => 'El número de WhatsApp debe tener entre 8 y 11 dígitos.',
-
-            'provincia.required' => 'La seleccion de una provincia es necesaria',
-
+            'provincia.required' => 'La provincia es obligatoria.',
             'localidad.required' => 'La localidad es obligatoria.',
-            'localidad.string' => 'La localidad debe ser un texto.',
-
             'ciudad.required' => 'La ciudad es obligatoria.',
-            'ciudad.string' => 'La ciudad debe ser un texto.',
+            'calleYAltura.required' => 'La calle y altura son obligatorias.',
 
-            'calleYAltura.required' => 'La calle es obligatoria.',
-            'calleYAltura.string' => 'La calle debe ser un texto.',
-
-
+            'imagen.image' => 'El archivo debe ser una imagen.',
+            'imagen.mimes' => 'La imagen debe ser jpeg, jpg, png o webp.',
+            'imagen.max' => 'La imagen no debe superar los 2 MB.',
         ];
     }
 }

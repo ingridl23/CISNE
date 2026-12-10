@@ -752,27 +752,13 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
  * - Maneja imagen (reemplazo opcional)
  *
  * @param int $id ID del hogar
- * @param Request $request Datos del formulario
+ * @param ValidacionHogar $request Datos del formulario
  * @return \Illuminate\Http\RedirectResponse
  */
 
-    public function updateHogar($id,Request $request){
+    public function updateHogar($id, ValidacionHogar $request){
 
         $hogar = HogarModel::findOrFail($id);
-        // Validación (la imagen NO es obligatoria)
-        $request->validate([
-            'imagen' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'nombre' => 'required|string|max:255',
-            'descripcion' => 'required|string',
-            'facebook'=>'required|string',
-            'instagram' => 'required|string',
-            'whatsapp' => 'required|string',
-            'provincia' => 'required|string',
-            'localidad' => 'required|string',
-            'ciudad' => 'required|string',
-            'calleYAltura' => 'required|string',
-
-        ]);
 
         /** ------------------ ACTUALIZAR CAMPOS DEL HOGAR------------------ **/
         $hogar->update([
@@ -870,14 +856,11 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
  * - Crea el hogar
  * - Sube imagen (opcional)
  *
- * @param Request $request Datos del formulario
+ * @param ValidacionHogar $request Datos del formulario
  * @return \Illuminate\Http\RedirectResponse
  */
-    public function storeHogar(Request $request)
-
-
+    public function storeHogar(ValidacionHogar $request)
     {
-
 
         // Crear redes
         $Redes = RedesHogarModel::crearRedes(

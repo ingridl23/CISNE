@@ -91,7 +91,7 @@
             @endif
 
             <div class="card-body">
-                <p class="card-text-noticia">{!! nl2br($noticia->descripcion) !!}
+                <p class="card-text-noticia">{!! nl2br(e($noticia->descripcion)) !!}
                 </p>
 
 
