@@ -70,7 +70,9 @@
       "PowerShell(php artisan test tests/Feature/Seguridad/ViteTest.php 2>&1 | Select-String -Pattern \"✓|⨯|Tests:|Failed asserting|Expected|Exception|at tests\" | ForEach-Object { $_.Line.Trim\\(\\) } | Select-Object -First 20)",
       "PowerShell(Select-String -Path composer.json -Pattern '\"php\"'; Select-String -Path config/filesystems.php -Pattern \"'private'|storage_path\" | ForEach-Object { $_.Line.Trim\\(\\) })",
       "PowerShell(git log --oneline -3 main; git status -sb | Select-Object -First 1; Get-ChildItem -Force -Name | Where-Object { $_ -match 'docker|nixpacks|Procfile|\\\\.dockerignore|easypanel|heroku|railway|start|entrypoint' }; git ls-files | Select-String -Pattern 'docker|nixpacks|Procfile|entrypoint|supervisor|nginx')",
-      "PowerShell(git fetch origin 2>&1 | Out-Null; git log --oneline -4 origin/main; git merge-base --is-ancestor 9ea3ac1 origin/main; \"contiene la rama: $?\"; Get-Content Dockerfile)"
+      "PowerShell(git fetch origin 2>&1 | Out-Null; git log --oneline -4 origin/main; git merge-base --is-ancestor 9ea3ac1 origin/main; \"contiene la rama: $?\"; Get-Content Dockerfile)",
+      "PowerShell(php artisan optimize 2>&1)",
+      "PowerShell(php artisan optimize:clear 2>&1)"
     ],
     "additionalDirectories": [
       "c:\\laragon\\www\\CISNE"

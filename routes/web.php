@@ -41,7 +41,7 @@ Route::post('/contacto', [FormController::class, 'enviar'])->middleware('throttl
    ========================== */
 
 // throttle:login = 5 intentos por minuto por email + IP (definido en FortifyServiceProvider)
-Route::post('/login',  [LoginController::class, 'login'])->middleware('throttle:login')->name("login");
+Route::post('/login',  [LoginController::class, 'login'])->middleware('throttle:login')->name("login.store");
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 

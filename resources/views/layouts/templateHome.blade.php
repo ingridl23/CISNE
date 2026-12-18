@@ -400,7 +400,7 @@
             </div>
             <button class="custom-modal-close" id="close-admin">&times;</button>
 
-            <form id="form-admin" class="form" method="POST" action="{{ route('login') }}" novalidate>
+            <form id="form-admin" class="form" method="POST" action="{{ route('login.store') }}" novalidate>
                 @csrf
                 <div class="field-group">
                     <input type="email" name="email" id="email2" placeholder=" " required>
