@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>@yield('title') - Admin</title>
-    <link rel="stylesheet" href="{{ mix('css/app.css') }}">
+    @vite('resources/css/app.css')
 
 
 </head>

@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,6 +22,8 @@ class SecurityHeaders
     {
         $nonce = base64_encode(random_bytes(16));
         View::share('cspNonce', $nonce);
+        // Los <script> que genera @vite (en desarrollo) llevan el mismo nonce
+        Vite::useCspNonce($nonce);
 
         $response = $next($request);
 
@@ -55,15 +58,24 @@ class SecurityHeaders
     {
         $o = fn (string $tipo) => implode(' ', (array) config("seguridad.csp_origenes.$tipo", []));
 
+        // Con `npm run dev` el CSS lo sirve Vite desde otro puerto (y avisa los cambios
+        // por websocket). Solo existe en la compu de desarrollo: public/hot no se sube.
+        $vite = '';
+        $viteWs = '';
+        if (Vite::isRunningHot()) {
+            $vite = rtrim((string) file_get_contents(Vite::hotFile()));
+            $viteWs = preg_replace('#^http#', 'ws', $vite);
+        }
+
         $directivas = [
             "default-src 'self'",
-            "script-src 'self' 'nonce-{$nonce}' ".$o('script'),
+            "script-src 'self' 'nonce-{$nonce}' {$vite} ".$o('script'),
             // 'unsafe-inline' en estilos: hay atributos style="" y Font Awesome inyecta
             // su CSS. Los estilos no ejecutan código, el riesgo es bajo.
-            "style-src 'self' 'unsafe-inline' ".$o('style'),
+            "style-src 'self' 'unsafe-inline' {$vite} ".$o('style'),
             "font-src 'self' data: ".$o('font'),
             "img-src 'self' data: ".$o('img'),
-            "connect-src 'self'",
+            "connect-src 'self' {$vite} {$viteWs}",
             "frame-src ".$o('frame'),
             "frame-ancestors 'self'",
             "object-src 'none'",
@@ -75,6 +87,6 @@ class SecurityHeaders
             $directivas[] = 'upgrade-insecure-requests';
         }
 
-        return implode('; ', array_map('trim', $directivas));
+        return implode('; ', array_map(fn ($d) => trim((string) preg_replace('/\s+/', ' ', $d)), $directivas));
     }
 }
