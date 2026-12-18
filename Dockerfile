@@ -18,13 +18,9 @@ COPY . .
 
 RUN composer install --no-dev --optimize-autoloader
 
-# Instalar Node.js y compilar assets
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
- && apt-get install -y nodejs \
- && npm install \
- && npm run production \
- && apt-get remove -y nodejs \
- && rm -rf /var/lib/apt/lists/* node_modules
+# Los assets (CSS de Vite) ya vienen compilados en public/build dentro del repo:
+# no hace falta Node en la imagen. Si cambiás clases de Tailwind, corré
+# `npm run build` en tu compu y commiteá public/build.
 
 # Permisos correctos para Laravel
 RUN chown -R www-data:www-data /app/storage /app/bootstrap/cache \
@@ -47,7 +43,10 @@ RUN echo 'server { \n\
 }' > /etc/nginx/sites-available/default
 
 # Script de arranque: lanza php-fpm y nginx juntos
+# (optimize cachea config/rutas/vistas con las variables de entorno de Easypanel)
 RUN echo '#!/bin/sh\n\
+php artisan optimize || true\n\
+chown -R www-data:www-data /app/storage /app/bootstrap/cache\n\
 php-fpm -D\n\
 nginx -g "daemon off;"' > /start.sh \
  && chmod +x /start.sh
