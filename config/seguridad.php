@@ -58,4 +58,17 @@ return [
 
     'proxies' => env('TRUSTED_PROXIES', ''),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Verificación en dos pasos del admin
+    |--------------------------------------------------------------------------
+    |
+    | true: sin 2FA activo no se puede usar el panel; se pide configurarlo
+    | en /admin/seguridad. Si alguien pierde el celular y los códigos de
+    | recuperación: php artisan admin:desactivar-2fa email@ejemplo.com
+    |
+    */
+
+    'admin_2fa_obligatorio' => (bool) env('ADMIN_2FA_OBLIGATORIO', true),
+
 ];

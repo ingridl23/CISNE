@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
 
 /**
- * Fortify se usa solo para restablecer la contraseña (feature resetPasswords).
+ * Fortify se usa para restablecer la contraseña y para el 2FA.
  * El login/logout lo maneja App\Http\Controllers\Auth\LoginController.
  */
 class FortifyServiceProvider extends ServiceProvider
@@ -51,6 +51,15 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(function () {
             return redirect()->route('home');
         });
+
+        // 2FA: 5 códigos por minuto por intento de login (si no, 6 dígitos se adivinan por fuerza bruta)
+        RateLimiter::for('two-factor', function (Request $request) {
+            return Limit::perMinute(5)->by((string) $request->session()->get('login.id').'|'.$request->ip());
+        });
+
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
+
+        Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
 
         Fortify::requestPasswordResetLinkView(function () {
             return view('auth.forgot-password');

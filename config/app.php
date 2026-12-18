@@ -80,7 +80,8 @@ return [
     |
     */
 
-    'locale' => 'en',
+    // Español; lo que no está traducido en lang/es.json sale en inglés (fallback_locale)
+    'locale' => 'es',
 
     /*
     |--------------------------------------------------------------------------

@@ -65,6 +65,13 @@
                    {{ request()->is('admin/instituciones*') ? 'bg-emerald-100 font-semibold' : 'hover:bg-gray-100' }}">
                     🏥 Instituciones
                 </a>
+
+                {{-- Seguridad de la cuenta (2FA) --}}
+                <a href="{{ route('admin.seguridad') }}"
+                    class="block px-3 py-2 rounded
+                   {{ request()->is('admin/seguridad*') ? 'bg-emerald-100 font-semibold' : 'hover:bg-gray-100' }}">
+                    🔒 Seguridad
+                </a>
             </nav>
         </aside>
 

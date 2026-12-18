@@ -49,8 +49,14 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 /* ==========================
    PANEL ADMIN (solo admin)
    ========================== */
-// RUTAS DEL PANEL ADMIN
-Route::middleware(['auth', 'role:admin'])
+// Verificación en dos pasos: queda fuera del middleware 2fa para poder configurarla.
+// password.confirm: hay que haber escrito la contraseña en las últimas 3 horas.
+Route::get('/admin/seguridad', \App\Http\Controllers\SeguridadController::class)
+    ->middleware(['auth', 'role:admin', 'password.confirm'])
+    ->name('admin.seguridad');
+
+// RUTAS DEL PANEL ADMIN (2fa: sin verificación en dos pasos activa lleva a /admin/seguridad)
+Route::middleware(['auth', 'role:admin', '2fa'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {

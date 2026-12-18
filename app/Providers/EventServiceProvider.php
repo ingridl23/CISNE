@@ -27,6 +27,11 @@ class EventServiceProvider extends ServiceProvider
         Login::class => [RegistrarAccesos::class],
         Logout::class => [RegistrarAccesos::class],
         PasswordReset::class => [RegistrarAccesos::class],
+        \Laravel\Fortify\Events\TwoFactorAuthenticationFailed::class => [RegistrarAccesos::class],
+        \Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed::class => [RegistrarAccesos::class],
+        \Laravel\Fortify\Events\TwoFactorAuthenticationDisabled::class => [RegistrarAccesos::class],
+        \Laravel\Fortify\Events\RecoveryCodeReplaced::class => [RegistrarAccesos::class],
+        \Laravel\Fortify\Events\RecoveryCodesGenerated::class => [RegistrarAccesos::class],
     ];
 
     /**

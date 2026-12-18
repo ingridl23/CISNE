@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 
 class LoginController extends Controller
 {
@@ -23,19 +26,43 @@ class LoginController extends Controller
             'password.required' => 'La contraseña es obligatoria',
         ]);
 
-        // Intentar autenticar al usuario
-        if (Auth::attempt($credentials, $request->filled('remember'))) {
-            // Regenerar la sesión para prevenir session fixation
-            $request->session()->regenerate();
+        $guard = Auth::guard('web');
+        $provider = $guard->getProvider();
+        $user = $provider->retrieveByCredentials($credentials);
 
-            // Redirigir al panel de admin con mensaje de éxito
-            return redirect()->intended('/admin/panel')->with('success', '¡Bienvenido de nuevo!');
+        if (! $user || ! $provider->validateCredentials($user, $credentials)) {
+            // Mismo evento que Auth::attempt: lo registra RegistrarAccesos
+            event(new Failed('web', $user, $credentials));
+
+            return back()->withErrors([
+                'email' => 'Las credenciales no coinciden con nuestros registros.',
+            ])->withInput($request->only('email'));
         }
 
-        // Si las credenciales son incorrectas, volver con error
-        return back()->withErrors([
-            'email' => 'Las credenciales no coinciden con nuestros registros.',
-        ])->withInput($request->only('email'));
+        $provider->rehashPasswordIfRequired($user, $credentials);
+
+        // Con el 2FA activo, la contraseña sola no alcanza: se guarda quién es y se pide
+        // el código en /two-factor-challenge (lo verifica Fortify y recién ahí inicia sesión).
+        if ($user instanceof User && $user->hasEnabledTwoFactorAuthentication()) {
+            $request->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => $request->boolean('remember'),
+            ]);
+
+            event(new TwoFactorAuthenticationChallenged($user));
+
+            return redirect()->route('two-factor.login');
+        }
+
+        $guard->login($user, $request->boolean('remember'));
+
+        // Regenerar la sesión para prevenir session fixation
+        $request->session()->regenerate();
+
+        // Acaba de escribir la contraseña: no se la vuelve a pedir enseguida para activar el 2FA
+        $request->session()->passwordConfirmed();
+
+        return redirect()->intended('/admin/panel')->with('success', '¡Bienvenido de nuevo!');
     }
 
     /**

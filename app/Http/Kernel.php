@@ -71,5 +71,8 @@ class Kernel extends HttpKernel
         'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
         'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
         'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+
+        // El panel admin exige verificación en dos pasos (config/seguridad.php)
+        '2fa' => \App\Http\Middleware\RequiereDosFactores::class,
     ];
 }

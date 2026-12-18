@@ -21,6 +21,8 @@
     <server name="QUEUE_CONNECTION" value="sync"/>
     <server name="SESSION_DRIVER" value="array"/>
     <server name="TELESCOPE_ENABLED" value="false"/>
+    <!-- Los tests del panel entran con un admin sin 2FA; la obligación se prueba en DosFactoresTest -->
+    <server name="ADMIN_2FA_OBLIGATORIO" value="false"/>
   </php>
   <source>
     <include>

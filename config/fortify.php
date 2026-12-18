@@ -144,10 +144,16 @@ return [
     |
     */
 
-    // Solo se usa Fortify para restablecer la contraseña. El login y el logout
-    // los maneja App\Http\Controllers\Auth\LoginController (modal de la home).
+    // Fortify se usa para restablecer la contraseña y para el 2FA (verificar los
+    // códigos y activarlo/desactivarlo). El login y el logout los maneja
+    // App\Http\Controllers\Auth\LoginController (modal de la home), que deriva a
+    // /two-factor-challenge cuando el usuario tiene el 2FA activo.
     'features' => [
         Features::resetPasswords(),
+        Features::twoFactorAuthentication([
+            'confirm' => true,          // se activa recién cuando se escanea el QR y se ingresa un código
+            'confirmPassword' => true,  // activar/desactivar pide la contraseña (vale 3 horas)
+        ]),
     ],
 
 ];
