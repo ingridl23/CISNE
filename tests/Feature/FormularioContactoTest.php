@@ -41,6 +41,22 @@ class FormularioContactoTest extends TestCase
         Mail::assertSent(ConfirmacionFormulario::class, fn ($m) => $m->hasTo('juan@example.com'));
     }
 
+    public function test_si_falla_el_mail_la_home_muestra_el_error()
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP caído'));
+
+        $this->from('/')->post('/contacto', [
+            'opcion' => 'particular',
+            'name' => 'Juan Gómez',
+            'email' => 'juan@example.com',
+            'tel' => '3415551234',
+        ])->assertRedirect('/')->assertSessionHas('error');
+
+        $this->get('/')
+            ->assertSee('id="mensaje-error"', false)
+            ->assertSee('Ocurrió un error al enviar el formulario.');
+    }
+
     public function test_paciente_no_puede_enviar_dos_veces_el_mismo_email()
     {
         $datos = ['opcion' => 'particular', 'name' => 'Juan Gómez', 'email' => 'juan@example.com', 'tel' => '3415551234'];

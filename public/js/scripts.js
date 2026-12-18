@@ -199,22 +199,23 @@ window.addEventListener("DOMContentLoaded", (event) => {
             document.body.style.overflow = "hidden";
         }
     }
-    const mensajeExito = document.getElementById("mensaje-exito");
+    // Cartel flotante de éxito (5 s) o de error (8 s, para que se alcance a leer)
+    [["mensaje-exito", 5000], ["mensaje-error", 8000]].forEach(([id, duracion]) => {
+        const mensaje = document.getElementById(id);
+        if (!mensaje) return;
 
-    if (mensajeExito) {
         // hacerlo visible sí o sí
-        mensajeExito.style.display = "block";
-        mensajeExito.style.opacity = "1";
+        mensaje.style.display = "block";
+        mensaje.style.opacity = "1";
 
         // opcional: scroll automático
-        mensajeExito.scrollIntoView({ behavior: "smooth" });
+        mensaje.scrollIntoView({ behavior: "smooth" });
 
-        // ocultar después de 4s
         setTimeout(() => {
-            mensajeExito.style.transition = "opacity 0.5s";
-            mensajeExito.style.opacity = "0";
-        }, 5000);
-    }
+            mensaje.style.transition = "opacity 0.5s";
+            mensaje.style.opacity = "0";
+        }, duracion);
+    });
     // =================================================================
     // 7) MENSAJES DE ÉXITO/ERROR - AUTO CERRAR
     // =================================================================

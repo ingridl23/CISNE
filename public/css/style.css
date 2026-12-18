@@ -334,6 +334,13 @@ body {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
+/* Variante de error (rojo pastel) */
+.alert-flotante.alert-flotante-error {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border-color: #ef4444;
+}
+
 
 /* ─── ESTILO WIRE-FRAME PARA EL MODAL ─── */
 

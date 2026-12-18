@@ -29,6 +29,11 @@
                 {{ session('success') }}
             </div>
              @endif
+     @if(session('error'))
+            <div id="mensaje-error" class="alert-flotante alert-flotante-error alert" role="alert">
+                {{ session('error') }}
+            </div>
+             @endif
     <!-- Navigation-->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="mainNav">
         <div class="container">
