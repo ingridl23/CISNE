@@ -72,7 +72,22 @@
       "PowerShell(git log --oneline -3 main; git status -sb | Select-Object -First 1; Get-ChildItem -Force -Name | Where-Object { $_ -match 'docker|nixpacks|Procfile|\\\\.dockerignore|easypanel|heroku|railway|start|entrypoint' }; git ls-files | Select-String -Pattern 'docker|nixpacks|Procfile|entrypoint|supervisor|nginx')",
       "PowerShell(git fetch origin 2>&1 | Out-Null; git log --oneline -4 origin/main; git merge-base --is-ancestor 9ea3ac1 origin/main; \"contiene la rama: $?\"; Get-Content Dockerfile)",
       "PowerShell(php artisan optimize 2>&1)",
-      "PowerShell(php artisan optimize:clear 2>&1)"
+      "PowerShell(php artisan optimize:clear 2>&1)",
+      "PowerShell(git fetch origin 2>&1 | Out-Null; git status -sb | Select-Object -First 1; git log --oneline -4 origin/main; git merge-base --is-ancestor 009ef8f origin/main; \"009ef8f en main: $?\")",
+      "PowerShell($u=[Text.Encoding]::UTF8; [IO.File]::ReadAllText\\(\"$PWD\\\\app\\\\Http\\\\Controllers\\\\FormController.php\",$u\\); Select-String -Path routes/web.php -Pattern 'contacto|FormController' | ForEach-Object { $_.Line.Trim\\(\\) }; Get-ChildItem app/Mail -Name; Get-ChildItem public/js -Recurse -Name | Select-String -Pattern 'form|contact|valid')",
+      "PowerShell($u=[Text.Encoding]::UTF8; $t=[IO.File]::ReadAllText\\(\"$PWD\\\\resources\\\\views\\\\layouts\\\\templateHome.blade.php\",$u\\) -split \"`n\"; $t[20..45] + '-----' + $t[295..300] + '-----' + $t[355..400] -join \"`n\"; Get-ChildItem public/js -Recurse -File | ForEach-Object { $c=[IO.File]::ReadAllText\\($_.FullName,$u\\); if\\($c -match \"checkmark|btn'|getElementById\\\\\\(.btn|preventDefault\"\\) { \"== $\\($_.FullName.Replace\\($PWD.Path,''\\)\\)\" } })",
+      "PowerShell($u=[Text.Encoding]::UTF8; $t=[IO.File]::ReadAllText\\(\"$PWD\\\\public\\\\js\\\\scripts.js\",$u\\) -split \"`n\"; for\\($i=0;$i -lt $t.Length;$i++\\){ if\\($t[$i] -match \"checkmark|getElementById\\\\\\(.btn.\\\\\\)|submit|mensaje-exito|preventDefault|fetch|error-msg\"\\) { \"$\\($i+1\\): $\\($t[$i].Trim\\(\\)\\)\" } })",
+      "PowerShell(Select-String -Path config/seguridad.php -Pattern \"mail_contacto\" -Context 0,1 | ForEach-Object { $_.Line.Trim\\(\\); $_.Context.PostContext }; Select-String -Path config/mail.php -Pattern \"'default'|'host'|'port'|'scheme'|'encryption'|'username'|'from'|'address'\" | ForEach-Object { $_.Line.Trim\\(\\) } | Select-Object -First 10; Select-String -Path .env.example -Pattern '^MAIL_'; git log --oneline -3 -- config/mail.php app/Mail resources/views/emails)",
+      "PowerShell(git fetch origin 2>&1)",
+      "PowerShell(gh --version 2>&1)",
+      "PowerShell(gh auth status 2>&1)",
+      "PowerShell(git merge-base --is-ancestor origin/main HEAD; \"main es ancestro de la rama: $?\"; git diff --stat origin/main HEAD)",
+      "PowerShell(git checkout -q main)",
+      "PowerShell(git pull -q origin main)",
+      "PowerShell(git merge --no-edit actualizacion-stack 2>&1)",
+      "PowerShell(git push origin main 2>&1)",
+      "PowerShell(git checkout -q actualizacion-stack)",
+      "PowerShell(git merge-base --is-ancestor origin/main HEAD; \"fast-forward posible: $?\"; git push origin actualizacion-stack:main 2>&1 | Select-Object -Last 2; git push origin actualizacion-stack 2>&1 | Select-Object -Last 1; git fetch -q origin; git log --oneline -2 origin/main)"
     ],
     "additionalDirectories": [
       "c:\\laragon\\www\\CISNE"
