@@ -39,12 +39,13 @@
     <br>
 
     {{-- GRAFICO TORTA --}}
-    <div class="style="height:400px;">
+    <div style="height:400px;">
         <canvas id="dashboardChart"></canvas>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
+    {{-- Versión fija: una URL sin versión puede traer cambios inesperados del CDN --}}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script nonce="{{ $cspNonce ?? '' }}">
         fetch("{{ route('admin.panel.estadisticas') }}")
             .then(res => res.json())
             .then(data => {

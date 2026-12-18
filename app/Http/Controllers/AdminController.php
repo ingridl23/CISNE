@@ -8,17 +8,15 @@ use App\Http\Requests\ValidacionHogar;
 use App\Models\NoticiasModel;
 use App\Models\ProfesionalesModel;
 use App\Models\HogarModel;
-use App\Models\Paciente_contacto;
+use App\Models\Paciente_Contacto;
 use App\Models\ProfesionalEnvioCV;
-use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+use App\Services\CloudinaryService;
 use App\Models\Visita;
-use App\Http\Requests\ValidacionEditarNoticia;
 use App\Http\Requests\ValidacionProfesional;
 use App\Models\DireccionHogarModel;
 use App\Models\ImagesProfesionalesModel;
 use App\Models\ImagesNoticiasModel;
 use App\Models\ImagesHogarModel;
-use App\Models\Institucion_contacto;
 use App\Models\RedesHogarModel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -26,7 +24,6 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\PacienteExport;
 use App\Exports\ProfesionalExport;
 use App\Exports\InstitucionExport;
-use function PHPUnit\Framework\isEmpty;
 
 
 /**
@@ -58,7 +55,7 @@ class AdminController extends Controller
  * @return void
  */
 
-    public function __construct()
+    public function __construct(private CloudinaryService $cloudinary)
     {
         $this->middleware('auth');
         $this->middleware('can:crear profesional', [
@@ -162,7 +159,7 @@ class AdminController extends Controller
     {
         return response()->json([
             'visitasUltimoMes' => Visita::where('fecha', '>=', now()->subMonth())->count(),
-            'contactosUltimoMes' => Paciente_contacto::where('created_at', '>=', now()->subMonth())->count(),
+            'contactosUltimoMes' => Paciente_Contacto::where('created_at', '>=', now()->subMonth())->count(),
             'profesionales' => ProfesionalesModel::count(),
             'noticias' => NoticiasModel::count(),
             'hogares' => HogarModel::count(),
@@ -248,10 +245,10 @@ public function descargarContactos(Request $request)
  * - Sube la imagen a Cloudinary (si existe)
  * - Guarda la referencia de la imagen
  *
- * @param validacionProfesional $request Datos validados
+ * @param ValidacionProfesional $request Datos validados
  * @return \Illuminate\Http\RedirectResponse
  */
-    public function store(validacionProfesional $request)
+    public function store(ValidacionProfesional $request)
     {
 
         $data = $request->validated();
@@ -263,14 +260,14 @@ public function descargarContactos(Request $request)
             'matricula' => $request->matricula,
 
         ]);
-     
+
         if ($request->hasFile('imagen')) {
 
          try {
 
-    $upload = Cloudinary::upload(
+    $upload = $this->cloudinary->subir(
         $request->file('imagen')->getRealPath(),
-        ['folder' => 'profesionales']
+        'profesionales'
     );
 
 } catch (\Exception $e) {
@@ -278,10 +275,10 @@ public function descargarContactos(Request $request)
     return back()->with('error', 'Error subiendo imagen: '.$e->getMessage());
 }
 
-            imagesProfesionalesModel::create([
+            ImagesProfesionalesModel::create([
                 'profesional_id' => $prof->id,
-                'url' => $upload->getSecurePath(),
-                'public_id' => $upload->getPublicId()
+                'url' => $upload['url'],
+                'public_id' => $upload['public_id']
             ]);
            // dd($request->hasFile('imagen'), $request->file('imagen'));
         }
@@ -306,19 +303,12 @@ public function descargarContactos(Request $request)
  *   - Elimina la anterior (Cloudinary + BD)
  *   - Guarda la nueva
  *
- * @param Request $request Datos del formulario
+ * @param ValidacionProfesional $request Datos del formulario (mismas reglas que al crear; la imagen es opcional)
  * @param int $id ID del profesional
  * @return \Illuminate\Http\RedirectResponse
  */
-    public function updateProfesional(Request $request,$id)
+    public function updateProfesional(ValidacionProfesional $request,$id)
     {
-        $request->validate([
-            'nombre' => 'required',
-            'especialidad' => 'required',
-            'matricula' => 'nullable',
-            'descripcion' => 'nullable',
-            'imagen' => 'nullable|image|max:2048'
-        ]);
         $profesional = ProfesionalesModel::findOrFail($id);
         // Actualizar datos
         $profesional->update([
@@ -333,19 +323,19 @@ public function descargarContactos(Request $request)
             $imagenActual = ImagesProfesionalesModel::where('profesional_id', $profesional->id)->first();
 
             if ($imagenActual) {
-                Cloudinary::uploadApi()->destroy($imagenActual->public_id);
+                $this->cloudinary->borrar($imagenActual->public_id);
                 $imagenActual->delete();
             }
 
-            $upload = Cloudinary::upload(
+            $upload = $this->cloudinary->subir(
                 $request->file('imagen')->getRealPath(),
-                ['folder' => 'profesionales']
+                'profesionales'
             );
 
             ImagesProfesionalesModel::create([
                 'profesional_id' => $profesional->id,
-                'url' => $upload->getSecurePath(),
-                'public_id' => $upload->getPublicId()
+                'url' => $upload['url'],
+                'public_id' => $upload['public_id']
             ]);
         }
 
@@ -372,9 +362,8 @@ public function descargarContactos(Request $request)
  */
   public function showFormEditarProfesional($id)
 {
-    //dd("entro al metodo show");
-    $profesional = ProfesionalesModel::findOrFail($id);
-    $imagen = $profesional->load('imagenes');
+    $profesional = ProfesionalesModel::with('imagenes')->findOrFail($id);
+    $imagen = $profesional->imagenes->first();
 
     return view('admin.profesionales.formEditarProfesional', compact('profesional','imagen'));
 }
@@ -435,22 +424,20 @@ public function descargarContactos(Request $request)
             return back()->with('info', 'No se cargó una nueva imagen');
         }
 
-        $imagenActual = imagesProfesionalesModel::where('profesional_id', $id)->first();
+        $imagenActual = ImagesProfesionalesModel::where('profesional_id', $id)->first();
 
         try {
             if ($imagenActual) {
-                Cloudinary::uploadApi()->destroy($imagenActual->public_id);
+                $this->cloudinary->borrar($imagenActual->public_id);
                 $imagenActual->delete();
             }
 
-            $upload = Cloudinary::upload($archivo->getRealPath(), [
-                'folder' => 'profesionales'
-            ]);
+            $upload = $this->cloudinary->subir($archivo->getRealPath(), 'profesionales');
 
-            imagesProfesionalesModel::create([
+            ImagesProfesionalesModel::create([
                 'profesional_id' => $id,
-                'url' => $upload->getSecurePath(),
-                'public_id' => $upload->getPublicId(),
+                'url' => $upload['url'],
+                'public_id' => $upload['public_id'],
             ]);
 
             return back()->with('success', 'Imagen actualizada correctamente');
@@ -460,14 +447,9 @@ public function descargarContactos(Request $request)
     }
 
 /**
- * @brief Actualiza la imagen del profesional.
- *
- * - Elimina la imagen anterior
- * - Sube la nueva a Cloudinary
- * - Guarda la nueva referencia
+ * @brief Elimina un profesional y sus imágenes (Cloudinary + BD).
  *
  * @param int $id ID del profesional
- * @param Request $request Contiene la imagen
  * @return \Illuminate\Http\RedirectResponse
  */
 
@@ -477,7 +459,7 @@ public function descargarContactos(Request $request)
 
         foreach ($profesional->imagenes as $img) {
             if ($img->public_id) {
-                Cloudinary::uploadApi()->destroy($img->public_id);
+                $this->cloudinary->borrar($img->public_id);
             }
 
             $img->delete();
@@ -572,17 +554,15 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         $noticia->descripcion = $request->descripcion;
         $noticia->save();
         // Cargar imagen en Cloudinary
-        $resultado = Cloudinary::upload($request->file('imagen')->getRealPath(), [
-            'folder' => 'noticias'
-        ]);
+        $resultado = $this->cloudinary->subir($request->file('imagen')->getRealPath(), 'noticias');
 
         // Obtener datos de la imagen
-        $url = $resultado->getSecurePath();
-        $publicId = $resultado->getPublicId();
+        $url = $resultado['url'];
+        $publicId = $resultado['public_id'];
 
         // Guardar en BD imagen_noticia
 
-        $imgnoticia= new imagesNoticiasModel();
+        $imgnoticia= new ImagesNoticiasModel();
         $imgnoticia->noticia_id = $noticia->id;
 
         $imgnoticia->url = $url;
@@ -595,7 +575,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
 
     }
 
-    
+
 
     protected function showFormCreateNoticia(){
         $categorias = NoticiasModel::obtenerCategorias();
@@ -604,7 +584,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
 
     protected function showFormEditNoticia($id){
         $categorias = NoticiasModel::obtenerCategorias();
-        $noticia = NoticiasModel::showNoticiasId($id);
+        $noticia = NoticiasModel::findOrFail($id);
         return view("admin.noticias.formEditarNoticia", compact("noticia", "categorias"));
 }
 
@@ -616,17 +596,17 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
  *   - Elimina la anterior
  *   - Guarda la nueva
  *
- * @param validacionNoticia $request Datos validados
+ * @param ValidacionNoticia $request Datos validados
  * @param int $id ID de la noticia
  */
 
-    protected function editNoticia(validacionNOticia $request, $id)
+    protected function editNoticia(ValidacionNoticia $request, $id)
     {
         $noticia = NoticiasModel::findOrFail($id);
-        
+
         //    dd("ENTRÉ AL UPDATE");
         // Validación (la imagen NO es obligatoria)
-      
+
 
         /** ------------------ ACTUALIZAR CAMPOS DE LA NOTICIA ------------------ **/
         $noticia->update([
@@ -638,7 +618,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         /** ------------------ IMAGEN ------------------ **/
 
         // Buscar imagen actual
-        $imagen = imagesNoticiasModel::where('noticia_id', $noticia->id)->first();
+        $imagen = ImagesNoticiasModel::where('noticia_id', $noticia->id)->first();
 
         // ¿Se sube nueva imagen?
         if ($request->hasFile('imagen')) {
@@ -646,20 +626,20 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
             // Si existe imagen previa → la elimino de Cloudinary
             if ($imagen && $imagen->public_id) {
                 try {
-                    Cloudinary::uploadApi()->destroy($imagen->public_id);
+                    $this->cloudinary->borrar($imagen->public_id);
                 } catch (\Exception $e) {
                     Log::error("Error al eliminar imagen anterior: " . $e->getMessage());
                 }
             }
 
             // Subir nueva
-            $upload = Cloudinary::upload(
+            $upload = $this->cloudinary->subir(
                 $request->file('imagen')->getRealPath(),
-                ['folder' => 'noticias']
+                'noticias'
             );
 
-            $url = $upload->getSecurePath();
-            $publicId = $upload->getPublicId();
+            $url = $upload['url'];
+            $publicId = $upload['public_id'];
 
             // Guardar en tabla imagen_noticias
             if ($imagen) {
@@ -670,7 +650,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
                 ]);
             } else {
                 // Crear si no existe
-                imagesNoticiasModel::create([
+                ImagesNoticiasModel::create([
                     'noticia_id' => $noticia->id,
                     'url' => $url,
                     'public_id' => $publicId,
@@ -697,12 +677,12 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         $noticia = NoticiasModel::findOrFail($id);
 
         // 2) Buscar la imagen asociada
-        $imagen = imagesNoticiasModel::where('noticia_id', $id)->first();
+        $imagen = ImagesNoticiasModel::where('noticia_id', $id)->first();
 
         // 3) Si existe imagen: eliminar de Cloudinary y de la BD
         if ($imagen) {
             try {
-                Cloudinary::uploadApi()->destroy($imagen->public_id);
+                $this->cloudinary->borrar($imagen->public_id);
             } catch (\Exception $e) {
                 Log::error("Error eliminando imagen en Cloudinary: " . $e->getMessage());
             }
@@ -753,7 +733,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
 
     public function editShowHogar($id)
     {
-        $hogar = HogarModel::FindOrFail($id);
+        $hogar = HogarModel::with('imagenes', 'direccion', 'redes')->findOrFail($id);
         return view("admin.hogares.formEditarHogar", compact("hogar"));
     }
 /**
@@ -764,27 +744,13 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
  * - Maneja imagen (reemplazo opcional)
  *
  * @param int $id ID del hogar
- * @param Request $request Datos del formulario
+ * @param ValidacionHogar $request Datos del formulario
  * @return \Illuminate\Http\RedirectResponse
  */
 
-    public function updateHogar($id,Request $request){
+    public function updateHogar($id, ValidacionHogar $request){
 
         $hogar = HogarModel::findOrFail($id);
-        // Validación (la imagen NO es obligatoria)
-        $request->validate([
-            'imagen' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
-            'nombre' => 'required|string|max:255',
-            'descripcion' => 'required|string',
-            'facebook'=>'required|string',
-            'instagram' => 'required|string',
-            'whatsapp' => 'required|string',
-            'provincia' => 'required|string',
-            'localidad' => 'required|string',
-            'ciudad' => 'required|string',
-            'calleYAltura' => 'required|string',
-
-        ]);
 
         /** ------------------ ACTUALIZAR CAMPOS DEL HOGAR------------------ **/
         $hogar->update([
@@ -795,7 +761,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         ]);
 
 
-        $redes= redesHogarModel::findOrFail($hogar->redes_id);
+        $redes= RedesHogarModel::findOrFail($hogar->redes_id);
 
         $redes->update([
           'instagram'=>$request->instagram,
@@ -803,7 +769,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
           'whatsapp'=>$request->whatsapp
         ]);
 
-        $direccion = direccionHogarModel::findOrFail($hogar->direccion_id);
+        $direccion = DireccionHogarModel::findOrFail($hogar->direccion_id);
 
         $direccion->update([
             'provincia'=>$request->provincia,
@@ -817,7 +783,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         // Buscar imagen actual
 
 
-        $imagen = imagesHogarModel::where('hogar_id', $hogar->id)->first();
+        $imagen = ImagesHogarModel::where('hogar_id', $hogar->id)->first();
 
 
         // ¿Se sube nueva imagen?
@@ -826,20 +792,20 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
             // Si existe imagen previa → la elimino de Cloudinary
             if ($imagen && $imagen->public_id) {
                 try {
-                    Cloudinary::uploadApi()->destroy($imagen->public_id);
+                    $this->cloudinary->borrar($imagen->public_id);
                 } catch (\Exception $e) {
                     Log::error("Error al eliminar imagen anterior: " . $e->getMessage());
                 }
             }
 
             // Subir nueva
-            $upload = Cloudinary::upload(
+            $upload = $this->cloudinary->subir(
                 $request->file('imagen')->getRealPath(),
-                ['folder' => 'instituciones']
+                'instituciones'
             );
 
-            $url = $upload->getSecurePath();
-            $publicId = $upload->getPublicId();
+            $url = $upload['url'];
+            $publicId = $upload['public_id'];
 
             // Guardar en tabla imagen_noticias
             if ($imagen) {
@@ -850,7 +816,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
                 ]);
             } else {
                 // Crear si no existe
-                imagesHogarModel::create([
+                ImagesHogarModel::create([
                     'hogar_id' => $hogar->id,
                     'url' => $url,
                     'public_id' => $publicId,
@@ -882,24 +848,21 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
  * - Crea el hogar
  * - Sube imagen (opcional)
  *
- * @param Request $request Datos del formulario
+ * @param ValidacionHogar $request Datos del formulario
  * @return \Illuminate\Http\RedirectResponse
  */
-    public function storeHogar(Request $request)
-
-
+    public function storeHogar(ValidacionHogar $request)
     {
-       
 
         // Crear redes
-        $Redes = redesHogarModel::crearRedes(
+        $Redes = RedesHogarModel::crearRedes(
             $request->instagram,
             $request->facebook,
             $request->whatsapp
         );
 
         // Crear dirección
-        $Direccion = direccionHogarModel::crearDireccion(
+        $Direccion = DireccionHogarModel::crearDireccion(
             $request->provincia,
             $request->localidad,
             $request->ciudad,
@@ -924,13 +887,13 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         if ($request->hasFile('imagen')) {
 
             try {
-                $resultado = Cloudinary::upload(
+                $resultado = $this->cloudinary->subir(
                     $request->file('imagen')->getRealPath(),
-                    ['folder' => 'instituciones']
+                    'instituciones'
                 );
 
-                $url = $resultado->getSecurePath();
-                $publicId = $resultado->getPublicId();
+                $url = $resultado['url'];
+                $publicId = $resultado['public_id'];
             } catch (\Exception $e) {
 
                 $mensajes = [
@@ -948,7 +911,7 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
         // Guardar imagen en BD
         try {
 
-            $imghogar = new imagesHogarModel();
+            $imghogar = new ImagesHogarModel();
             $imghogar->hogar_id = $hogar->id;
             $imghogar->url = $url;
             $imghogar->public_id = $publicId;
@@ -966,23 +929,10 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
                 ->withInput();
         }
 
-        // Si todo salió bien
-        if ($Redes && $Direccion && $hogar) {
-
-            return redirect()
-                ->route('admin.instituciones')
-                ->with('success', 'Institucion publicada correctamente');
-        }
-
-        // Si algo falló en la creación
-        $mensajes = [
-            'titulo' => '¡Error!',
-            'detalle' => 'Ha sucedido un error al publicar la institucion, inténtelo nuevamente.'
-        ];
-
-        return redirect('admin/instituciones')
-            ->with('error', $mensajes)
-            ->withInput();
+        // Si todo salió bien (create() lanza excepción si falla, nunca devuelve null)
+        return redirect()
+            ->route('admin.instituciones')
+            ->with('success', 'Institucion publicada correctamente');
     }
 
 
@@ -1005,19 +955,18 @@ Borra la imagen de Cloudinary y el registro asociado antes de eliminar la notici
             /* ------------------------------------------------------
            1) ELIMINAR IMÁGENES
         ------------------------------------------------------ */
-            if ($hogar->imagenes && $hogar->imagenes->count() > 0) {
+            foreach ($hogar->imagenes as $img) {
 
-                foreach ($hogar->imagenes as $img) {
-
-                    /* Si usás Cloudinary y guardás el public_id, eliminá así:
-
-                \CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary::destroy($img->public_id);
-
-                */
-
-                    // Eliminar registro en la base
-                    $img->delete();
+                // Eliminar la imagen de Cloudinary. Si falla, se registra y se
+                // sigue con el borrado (mismo criterio que en deleteNoticia).
+                try {
+                    $this->cloudinary->borrar($img->public_id);
+                } catch (\Exception $e) {
+                    Log::error("Error eliminando imagen de institución en Cloudinary: " . $e->getMessage());
                 }
+
+                // Eliminar registro en la base
+                $img->delete();
             }
 
             /* ------------------------------------------------------

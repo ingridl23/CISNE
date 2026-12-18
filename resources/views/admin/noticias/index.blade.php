@@ -22,17 +22,7 @@
         --}}
 
         {{--  mensaje de exito nuevo --}}
-        @if(session('success') || session('error'))
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const dialog = document.getElementById('dialog-feedback');
-    const mensaje = document.getElementById('feedback-message');
-
-    mensaje.textContent = "{{ session('success') ?? session('error') }}";
-    dialog.showModal();
-});
-</script>
-@endif
+        @section('mostrar-feedback', '1')
 
         <a href="{{ route('admin.noticias.create') }}"
             class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded shadow transition">
@@ -96,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                               @method('DELETE')
                                         <button
                                         type="button"
-                                             onclick="abrirDialogEliminar('form-delete-{{ $p->id }}')"
+                                             data-eliminar-form="form-delete-{{ $p->id }}"
                                             class="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded shadow transition">
                                             🗑 Eliminar
                                         </button>

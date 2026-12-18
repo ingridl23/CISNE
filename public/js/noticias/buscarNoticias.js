@@ -55,7 +55,7 @@ function filtrarNoticia(id) {
         if (!rutas[id]) return;
         let container = document.getElementById("noticias-container");
         container.innerHTML = "";
-        let url = rutas[id] + "?busqueda=" + search;
+        let url = rutas[id] + "?busqueda=" + encodeURIComponent(search);
         fetch(url, {
                 method: 'GET',
                 headers: { 'Accept': 'application/json' }
@@ -84,6 +84,27 @@ function filtrarNoticia(id) {
     }
 }
 
+// Escapa texto antes de meterlo en innerHTML: un título con <script> o <img onerror>
+// se muestra como texto en vez de ejecutarse (XSS).
+function escaparHtml(valor) {
+    return String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+// Solo URLs http(s) para la imagen (nada de javascript: ni data:)
+function urlSegura(valor, porDefecto) {
+    try {
+        let url = new URL(valor, window.location.origin);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : porDefecto;
+    } catch (e) {
+        return porDefecto;
+    }
+}
+
 function showContent(results) {
     let container = document.getElementById("noticias-container");
     container.innerHTML = "";
@@ -100,15 +121,15 @@ function showContent(results) {
         card.classList.add("container-card")
         let contenido = `
                 <div class="card mb-3">
-                    <img src="${noticia.imagen ?? '/img/default.png'}" class="card-img-top1"
-                        alt="...">
+                    <img src="${escaparHtml(urlSegura(noticia.imagen, '/img/default.png'))}" class="card-img-top1"
+                        alt="${escaparHtml(noticia.titulo)}">
                     <div class="card-body">
-                        <h5 class="card-title">${noticia.titulo}</h5>
-                        <p class="card-text">Categoría : ${noticia.categoria}</p>
+                        <h5 class="card-title">${escaparHtml(noticia.titulo)}</h5>
+                        <p class="card-text">Categoría : ${escaparHtml(noticia.categoria)}</p>
                         <div class="container-vermas">
                             <p class="card-text actualizacionFecha"><small class="text-body-secondary">Publicación : ${soloFechaCreado}</small></p>
                             <p class="card-text actualizacionFecha"><small class="text-body-secondary">Última actualización: ${soloFechaActualizado}</small></p>
-                            <button class="vermas"><a href="noticias/${noticia.id}">Ver más</a></button>
+                            <button class="vermas"><a href="noticias/${encodeURIComponent(noticia.id)}">Ver más</a></button>
                         </div>
                     </div>
                 </div>`;

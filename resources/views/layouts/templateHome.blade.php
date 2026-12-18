@@ -2,7 +2,7 @@
     $errors = $errors ?? new \Illuminate\Support\ViewErrorBag;
 @endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="utf-8" />
@@ -11,7 +11,7 @@
     <meta name="author" content="" />
     <title>Cisne - Consultorios Interdisciplinarios de Salud Neuroemocional</title>
     <!-- Favicon-->
-    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <link rel="icon" type="image/png" href="{{ asset('assets/iconos/logo.png') }}" />
     <!-- Font Awesome icons (free version)-->
     <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
     <!-- Google fonts-->
@@ -115,18 +115,18 @@
         <div class="carousel-inner institutos">
             <div class="carousel-item active text-center">
 
-                <img src="{{ asset('assets/imgs/3.png ') }}" class="d-block w-100" alt="...">
+                <img src="{{ asset('assets/imgs/3.png') }}" class="d-block w-100" alt="CISNE Consultorios">
 
             </div>
 
 
             <div class="carousel-item">
-                <img src="{{ asset('assets/imgs/4.png ') }}" class="d-block w-100" alt="...">
+                <img src="{{ asset('assets/imgs/4.png') }}" class="d-block w-100" alt="CISNE Consultorios" loading="lazy">
 
             </div>
 
             <div class="carousel-item">
-                <img src="{{ asset('assets/imgs/cisne.png ') }}" class="d-block w-100" alt="...">
+                <img src="{{ asset('assets/imgs/cisne.png') }}" class="d-block w-100" alt="CISNE Consultorios" loading="lazy">
 
             </div>
 
@@ -165,9 +165,9 @@
 
                         @if ($profesional->imagenes->isNotEmpty())
                             <img src="{{ $profesional->imagenes->first()->url }}"
-                                alt="Foto de {{ $profesional->nombre }}" class="fotos-prof" />
+                                alt="Foto de {{ $profesional->nombre }}" class="fotos-prof" loading="lazy" />
                         @else
-                            <img src="https://via.placeholder.com/150" alt="Sin foto" class="fotos-prof" />
+                            <img src="{{ asset('assets/iconos/logo.png') }}" alt="Sin foto" class="fotos-prof" loading="lazy" />
                         @endif
 
                         <div>
@@ -216,8 +216,8 @@
 
                                     {{-- Imagen principal del hogar --}}
                                     <img class="img-fluid" style="width: 200px; height: auto;"
-                                        src="{{ $hogar->imagenes->first()->url ?? 'assets/img/portfolio/default.jpg' }}"
-                                        alt="{{ $hogar->nombre }}" />
+                                        src="{{ $hogar->imagenes->first()->url ?? asset('assets/iconos/logo.png') }}"
+                                        alt="{{ $hogar->nombre }}" loading="lazy" />
                                 </a>
 
                                 <div class="portfolio-caption">
@@ -527,8 +527,8 @@
         <!-- Bootstrap core JS-->
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
         <!-- Core theme JS-->
-        <script src="js/scripts.js"></script>
-        <script src="js/validacionOpciones.js"></script>
+        <script src="{{ asset('js/scripts.js') }}"></script>
+        <script src="{{ asset('js/validacionOpciones.js') }}"></script>
 
 </body>
 

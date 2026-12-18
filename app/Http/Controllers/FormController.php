@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
-use App\Mail\envioDeForm;
+use App\Mail\EnvioDeForm;
 use App\Models\InstitucionContacto;
-use App\Models\Paciente_contacto;
+use App\Models\Paciente_Contacto;
 use App\Models\ProfesionalEnvioCV;
-use App\Http\Requests\validacionFormularioContacto;
-use App\Mail\confirmacionFormulario;
+use App\Http\Requests\ValidacionFormularioContacto;
+use App\Mail\ConfirmacionFormulario;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -34,18 +34,6 @@ use Illuminate\Support\Facades\Storage;
  */
 class FormController extends Controller
 {
-    //
-/**
- * @brief Muestra la vista del formulario de contacto.
- *
- * @return \Illuminate\View\View
- */
-    function contacto(){
-       return view('layouts.formulario');
-    }
-
-
-
 
     /**
  * @brief Procesa y envía el formulario de contacto.
@@ -67,92 +55,60 @@ class FormController extends Controller
  * - Envío de correo al administrador
  * - Envío de correo de confirmación al usuario
  *
- * @param validacionFormularioContacto $request Datos validados del formulario
+ * @param ValidacionFormularioContacto $request Datos validados del formulario
  *
  * @return \Illuminate\Http\RedirectResponse
  *
  * @throws \Exception En caso de error en envío de correo o almacenamiento
  */
 
-    function enviar(validacionFormularioContacto $request){
+    function enviar(ValidacionFormularioContacto $request){
 
         if ($request->filled('oculto')) {
             return back()->with("error", "Formulario rechazado")->withInput();
         }
 
-        try {
-            $cvPath = null;
-            $opcion = $request->opcion;
-            $data = []; // valor por defecto
+        $cvPath = null;
 
-            if ($opcion === 'profesional') {
-                // Subir el archivo CV si está presente
-                if ($request->hasFile('cv') && $request->file('cv')->isValid()) {
-                    $cvPath = $request->file('cv')->store('cvs', 'public');
-                } else {
+        try {
+            // Solo los campos validados: nada de lo que el público agregue (p. ej. 'asunto') llega al mail
+            $data = $request->safe()->only(['opcion', 'name', 'email', 'tel']);
+            $registro = [
+                'nombre' => $data['name'],
+                'email' => $data['email'],
+                'telefono' => $data['tel'] ?? null,
+            ];
+
+            if ($data['opcion'] === 'profesional') {
+                if (! $request->hasFile('cv') || ! $request->file('cv')->isValid()) {
                     return back()->withErrors(['cv' => 'Archivo de currículum inválido'])->withInput();
                 }
 
-                // Guardar en la base de datos
-                $empleoData = [
-                 'nombre' => $request->name,
-                    'email' => $request->email,
-                    'telefono' => $request->tel,
-                    'cv_path' => $cvPath,
-                ];
+                // Disco privado (storage/app/private): el CV nunca queda accesible por URL
+                $cvPath = $request->file('cv')->store('cvs', 'local');
 
-                ProfesionalEnvioCV::create($empleoData);
+                ProfesionalEnvioCV::create($registro + ['cv_path' => $cvPath]);
 
-
-                // Preparar datos para enviar por correo si es un profesional
-                $data = $request->except('cv');
                 $data['cv'] = $request->file('cv');
+            } elseif ($data['opcion'] === 'particular') {
+                Paciente_Contacto::create($registro);
+            } else { // institucion (la validación solo admite estas tres opciones)
+                InstitucionContacto::create($registro);
             }
-            // ========== paciente que se comunica mediante el formulario ==========
-            elseif ($opcion === 'particular') {
 
-                $data =  $request->all();
+            // Aviso al equipo y confirmación automática al usuario
+            Mail::to(config('seguridad.mail_contacto'))->send(new EnvioDeForm($data));
+            Mail::to($data['email'])->send(new ConfirmacionFormulario($data));
 
-                // Guardar en la base de datos
-                $pacienteData = [
-                    'nombre' => $request->name,
-                    'email' => $request->email,
-                    'telefono' => $request->tel,
-
-                ];
-
-                 Paciente_contacto::create($pacienteData);
-            }
-            // ========== intitucion  ==========
-          elseif ($opcion === 'institucion') {
-              
-              $data =  $request->all();
-              
-              $institucionData = [
-                  'nombre' => $request->name,
-                  'email' => $request->email,
-                  'telefono' => $request->tel,
-                  ];
-                  
-                          //    dd($institucionData);
-           InstitucionContacto::create($institucionData);
-}
-
-
-            // Enviar correo en todos los casos
-            Mail::to('cisneconsultorios@gmail.com')->send(new envioDeForm($data));
-          
-            
-          // confirmación automática al usuario
-           Mail::to($request->email)->send(new confirmacionFormulario($data));
             return back()->with('success', 'Enviado correctamente,en la brevedad el equipo Cisne se pondra en contacto.');
-        // BORRAR ARCHIVO LOCAL
-              if ($cvPath) {
-                 Storage::disk('public')->delete($cvPath);
-             }
-            } catch (\Exception $e) {
+        } catch (\Exception $e) {
             Log::error('Error al enviar el formulario: ' . $e->getMessage());
             return back()->with('error', 'Ocurrió un error al enviar el formulario.');
+        } finally {
+            // El CV va como adjunto en el mail: la copia local se borra siempre, haya salido bien o no
+            if ($cvPath) {
+                Storage::disk('local')->delete($cvPath);
+            }
         }
     }
 

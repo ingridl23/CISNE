@@ -19,7 +19,8 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Solo el propio sitio. Si algún día otra app consume la API, agregar su dominio acá.
+    'allowed_origins' => array_filter([env('APP_URL')]),
 
     'allowed_origins_patterns' => [],
 

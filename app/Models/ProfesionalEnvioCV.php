@@ -27,33 +27,30 @@ class ProfesionalEnvioCV extends Model
     use HasFactory;
 
     /**
-     * @property $id
-     * @property $nombre
-     * @property $email
-     * @property $telefono
-     * @property $cv_path
-     * @property $created_at
-     * @property $updated_at
+     * @property int $id
+     * @property string $nombre
+     * @property string $email
+     * @property string|null $telefono
+     * @property string $cv_path
+     * @property \Illuminate\Support\Carbon $created_at
+     * @property \Illuminate\Support\Carbon $updated_at
      *  * @package App
      * @mixin \Illuminate\Database\Eloquent\Builder
      */
 
 
     protected $perPage = 20;
-    
-    
+
+
     /**
      * @var string $table Nombre de la tabla asociada
     */
-   
+
     protected $table = "profesional_envioCV";
 
-/**
- * @var array $fillable Campos asignables masivamente
- */
     protected static function newFactory()
     {
-        return ProfesionalEnvioCV::new();
+        return \Database\Factories\ProfesionalEnvioCV::new();
     }
 
 
@@ -70,7 +67,7 @@ class ProfesionalEnvioCV extends Model
     /** ------------------- CONSULTAS ------------------- **/
 
 
-    
+
     public static function getUltimosCVS($cantidad)
     {
         return self::orderBy('created_at', 'desc')->paginate($cantidad);
@@ -84,9 +81,9 @@ class ProfesionalEnvioCV extends Model
     {
         return self::where('id', $id)->first();
     }
-    public static function obtenerUltimosCVSPorFecha($cantidad = 10,$fecha )
+    public static function obtenerUltimosCVSPorFecha($cantidad = 10)
     {
-        return self::orderBy('created_at','desc' , $fecha)->take($cantidad)->get();
+        return self::orderBy('created_at', 'desc')->take($cantidad)->get();
     }
 
     public static function obtenerPorEmail($email)

@@ -1,57 +1,63 @@
-<x-guest-layout>
-    <x-jet-authentication-card>
-        <x-slot name="logo">
-            <x-jet-authentication-card-logo />
-        </x-slot>
+@extends('layouts.guest')
 
-        <div x-data="{ recovery: false }">
-            <div class="mb-4 text-sm text-gray-600" x-show="! recovery">
-                {{ __('Please confirm access to your account by entering the authentication code provided by your authenticator application.') }}
-            </div>
+@section('title', 'Verificación en dos pasos')
 
-            <div class="mb-4 text-sm text-gray-600" x-show="recovery">
-                {{ __('Please confirm access to your account by entering one of your emergency recovery codes.') }}
-            </div>
+@section('content')
 
-            <x-jet-validation-errors class="mb-4" />
+<h2 class="text-xl font-bold mb-4">Verificación en dos pasos</h2>
 
-            <form method="POST" action="{{ route('two-factor.login') }}">
-                @csrf
+@if ($errors->any())
+    <div class="bg-red-100 text-red-700 p-2 rounded mb-3">
+        @foreach ($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
+@endif
 
-                <div class="mt-4" x-show="! recovery">
-                    <x-jet-label for="code" value="{{ __('Code') }}" />
-                    <x-jet-input id="code" class="block mt-1 w-full" type="text" inputmode="numeric" name="code" autofocus x-ref="code" autocomplete="one-time-code" />
-                </div>
+<p class="mb-3">Abrí la app de autenticación de tu celular e ingresá el código de 6 dígitos que muestra para CISNE.</p>
 
-                <div class="mt-4" x-show="recovery">
-                    <x-jet-label for="recovery_code" value="{{ __('Recovery Code') }}" />
-                    <x-jet-input id="recovery_code" class="block mt-1 w-full" type="text" name="recovery_code" x-ref="recovery_code" autocomplete="one-time-code" />
-                </div>
+<form method="POST" action="{{ route('two-factor.login.store') }}">
+    @csrf
 
-                <div class="flex items-center justify-end mt-4">
-                    <button type="button" class="text-sm text-gray-600 hover:text-gray-900 underline cursor-pointer"
-                                    x-show="! recovery"
-                                    x-on:click="
-                                        recovery = true;
-                                        $nextTick(() => { $refs.recovery_code.focus() })
-                                    ">
-                        {{ __('Use a recovery code') }}
-                    </button>
+    <label for="code" class="block text-sm mb-1">Código</label>
+    <input
+        id="code"
+        type="text"
+        name="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9 ]*"
+        maxlength="7"
+        class="w-full border p-2 rounded mb-3"
+        autofocus
+    >
 
-                    <button type="button" class="text-sm text-gray-600 hover:text-gray-900 underline cursor-pointer"
-                                    x-show="recovery"
-                                    x-on:click="
-                                        recovery = false;
-                                        $nextTick(() => { $refs.code.focus() })
-                                    ">
-                        {{ __('Use an authentication code') }}
-                    </button>
+    <button class="w-full bg-emerald-600 text-white p-2 rounded">
+        Ingresar
+    </button>
+</form>
 
-                    <x-jet-button class="ml-4">
-                        {{ __('Log in') }}
-                    </x-jet-button>
-                </div>
-            </form>
-        </div>
-    </x-jet-authentication-card>
-</x-guest-layout>
+<details class="mt-4">
+    <summary class="text-sm cursor-pointer">¿No tenés el celular? Usá un código de recuperación</summary>
+
+    <form method="POST" action="{{ route('two-factor.login.store') }}" class="mt-3">
+        @csrf
+
+        <label for="recovery_code" class="block text-sm mb-1">Código de recuperación</label>
+        <input
+            id="recovery_code"
+            type="text"
+            name="recovery_code"
+            autocomplete="off"
+            class="w-full border p-2 rounded mb-3"
+        >
+
+        <p class="text-sm mb-3">Cada código de recuperación sirve una sola vez.</p>
+
+        <button class="w-full bg-emerald-600 text-white p-2 rounded">
+            Ingresar con código de recuperación
+        </button>
+    </form>
+</details>
+
+@endsection

@@ -1,0 +1,6 @@
+{
+    "The provided two factor authentication code was invalid.": "El código no es válido. Revisá que sea el que muestra la app en este momento.",
+    "The provided two factor recovery code was invalid.": "El código de recuperación no es válido o ya se usó.",
+    "The provided password was incorrect.": "La contraseña no es correcta.",
+    "Too Many Attempts.": "Demasiados intentos."
+}

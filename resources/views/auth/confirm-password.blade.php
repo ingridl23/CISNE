@@ -1,28 +1,38 @@
-<x-guest-layout>
-    <x-jet-authentication-card>
-        <x-slot name="logo">
-            <x-jet-authentication-card-logo />
-        </x-slot>
+@extends('layouts.guest')
 
-        <div class="mb-4 text-sm text-gray-600">
-            {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
-        </div>
+@section('title', 'Confirmar contraseña')
 
-        <x-jet-validation-errors class="mb-4" />
+@section('content')
 
-        <form method="POST" action="{{ route('password.confirm') }}">
-            @csrf
+<h2 class="text-xl font-bold mb-4">Confirmá tu contraseña</h2>
 
-            <div>
-                <x-jet-label for="password" value="{{ __('Password') }}" />
-                <x-jet-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="current-password" autofocus />
-            </div>
+<p class="mb-3">Por seguridad, antes de cambiar la verificación en dos pasos ingresá de nuevo tu contraseña.</p>
 
-            <div class="flex justify-end mt-4">
-                <x-jet-button class="ml-4">
-                    {{ __('Confirm') }}
-                </x-jet-button>
-            </div>
-        </form>
-    </x-jet-authentication-card>
-</x-guest-layout>
+@if ($errors->any())
+    <div class="bg-red-100 text-red-700 p-2 rounded mb-3">
+        @foreach ($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+    </div>
+@endif
+
+<form method="POST" action="{{ route('password.confirm.store') }}">
+    @csrf
+
+    <label for="password" class="block text-sm mb-1">Contraseña</label>
+    <input
+        id="password"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        class="w-full border p-2 rounded mb-3"
+        required
+        autofocus
+    >
+
+    <button class="w-full bg-emerald-600 text-white p-2 rounded">
+        Confirmar
+    </button>
+</form>
+
+@endsection

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>@yield('title') - Admin</title>
-    <link rel="stylesheet" href="{{ mix('css/app.css') }}">
+    @vite('resources/css/app.css')
 
 
 </head>
@@ -65,6 +65,13 @@
                    {{ request()->is('admin/instituciones*') ? 'bg-emerald-100 font-semibold' : 'hover:bg-gray-100' }}">
                     🏥 Instituciones
                 </a>
+
+                {{-- Seguridad de la cuenta (2FA) --}}
+                <a href="{{ route('admin.seguridad') }}"
+                    class="block px-3 py-2 rounded
+                   {{ request()->is('admin/seguridad*') ? 'bg-emerald-100 font-semibold' : 'hover:bg-gray-100' }}">
+                    🔒 Seguridad
+                </a>
             </nav>
         </aside>
 
@@ -83,7 +90,7 @@
 
         <div class="flex justify-end gap-3 bg-gray-100 px-6 py-4 rounded-b-lg">
             <button type="button"
-                onclick="this.closest('dialog').close()"
+                data-cerrar-dialog
                 class="px-4 py-2 text-sm rounded-md bg-gray-300 hover:bg-gray-400">
                 Cancelar
             </button>
@@ -97,7 +104,9 @@
     </div>
 </dialog>
 
-<dialog id="dialog-feedback" class="p-0 backdrop:bg-black/50 rounded-lg">
+{{-- Las páginas que quieren mostrar el mensaje de éxito/error definen @section('mostrar-feedback') --}}
+<dialog id="dialog-feedback" class="p-0 backdrop:bg-black/50 rounded-lg"
+    data-mensaje="@hasSection('mostrar-feedback'){{ session('success') ?? session('error') }}@endif">
     <div class="bg-white rounded-lg shadow-xl w-full max-w-md mx-auto">
 
         <div class="p-6">
@@ -110,7 +119,7 @@
 
         <div class="flex justify-end bg-gray-100 px-6 py-4 rounded-b-lg">
             <button type="button"
-                onclick="this.closest('dialog').close()"
+                data-cerrar-dialog
                 class="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-md">
                 Aceptar
             </button>

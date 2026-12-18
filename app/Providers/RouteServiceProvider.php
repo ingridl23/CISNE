@@ -7,6 +7,7 @@ use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvi
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 
 class RouteServiceProvider extends ServiceProvider
 {
@@ -17,15 +18,7 @@ class RouteServiceProvider extends ServiceProvider
      *
      * @var string
      */
-    public const HOME = '/dashboard';
-
-    /**
-     * The controller namespace for the application.
-     *
-     * When present, controller route declarations will automatically be prefixed with this namespace.
-     *
-     * @var string|null
-     */
+    public const HOME = '/admin/panel';
 
 
     /**
@@ -36,6 +29,16 @@ class RouteServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->configureRateLimiting();
+
+        // Los ids de las rutas solo pueden ser números: "1 OR 1=1", "-1" o "0x1" dan 404
+        // antes de llegar a la base (MySQL convertiría "1 OR 1=1" en 1).
+        Route::pattern('id', '[0-9]+');
+        Route::pattern('profesional', '[0-9]+');
+
+        // En producción todas las URLs generadas usan APP_URL, nunca el Host que manda el cliente
+        if ($this->app->isProduction()) {
+            URL::forceRootUrl((string) config('app.url'));
+        }
 
         $this->routes(function () {
             Route::prefix('api')
@@ -56,6 +59,29 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
+        });
+
+        // El limiter 'login' (5 intentos por minuto por email + IP) está en FortifyServiceProvider.
+
+        // Pedir link de reseteo: manda mails, así que es caro y abusable
+        RateLimiter::for('password-reset', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('reset-ip|'.$request->ip()),
+                Limit::perHour(10)->by('reset-ip-hora|'.$request->ip()),
+            ];
+        });
+
+        // Formulario de contacto: cada envío manda 2 mails (uno a un email que escribe el público)
+        RateLimiter::for('contacto', function (Request $request) {
+            return [
+                Limit::perMinute(3)->by('contacto|'.$request->ip()),
+                Limit::perDay(20)->by('contacto-dia|'.$request->ip()),
+            ];
+        });
+
+        // Buscadores de noticias (AJAX mientras se escribe)
+        RateLimiter::for('buscador', function (Request $request) {
+            return Limit::perMinute(60)->by('buscador|'.$request->ip());
         });
     }
 }
